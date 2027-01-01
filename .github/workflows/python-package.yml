@@ -13,7 +13,12 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        python-version: ['3.10', '3.12']
+        # 3.14 because it is the Python the published figures are measured
+        # with (MEASURED_WITH in docs/index.html): the statement-count check in
+        # tests/test_published_figures.py skips on any other version, so
+        # without this job CI never ran it. 3.10 reached end of life in
+        # October 2026 and is kept until it is dropped on purpose.
+        python-version: ['3.10', '3.12', '3.14']
 
     steps:
       - uses: actions/checkout@v5
