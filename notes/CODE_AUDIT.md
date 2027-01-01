@@ -5,7 +5,46 @@ review the other five projects in this family had; this one was written with it
 in hand, so the list is shorter and the findings are mostly things caught
 before they shipped rather than after.
 
-## Third pass — 5 October 2026
+## Fourth pass — 1 January 2027
+
+Baseline (Python 3.12, as CI runs it): **297 passed, 14 skipped**, 100% of
+774 statements and 230 branches. After: **307 passed, 14 skipped**, 100% of
+788 statements and 238 branches; flake8 clean at `--max-complexity=10`; the
+build agrees with the Python on 1158 money values, 39 payloads and 65
+requests (56 before).
+
+### Bugs fixed
+
+1. **Out of bounds: a 20-digit limit or id was a 500.** SQLite's integers
+   are 64 bits and Python's are not, so `/api/entries?limit=<20 digits>`
+   and `DELETE /api/entry/<20 digits>` raised `OverflowError`. The browser
+   build answered both (every entry; 404). `entries.recent` clamps the
+   limit into `db.MAX_INTEGER` (a negative keeps SQLite's "no limit"), and
+   `entries.remove` says there is nothing to delete.
+2. **Integration: `?limit=٧` was 7 here and a 400 there.** `int()` reads
+   every script's digits; `static-api.js`'s port reads 0-9. `app._limit`
+   refuses non-ASCII.
+3. **Incompatibility: a date meant different things on different
+   Pythons.** `as_date` left it to `date.fromisoformat`: 3.10 reads
+   YYYY-MM-DD only, 3.11+ also YYYYMMDD and ISO week dates, and
+   `store.js` read a third set (mixed `2026-0908` yes, week dates no, years
+   before 1000 no). One pattern in both now: YYYY-MM-DD or YYYYMMDD, year
+   from 1000.
+
+Each had a test that failed first. The new requests are in the build's
+parity list, so the two builds are compared on them from now on.
+
+### Maintenance
+
+- **Adaptive:** CI runs Python 3.14 as well. It is the version the
+  published figures are measured with, so it is the only job in which the
+  statement-count check does not skip. Python 3.10 reached end of life in
+  October 2026; dropping it is left to you.
+- **Left:** `by_category` and `usual` still leave SQL ties to SQLite where
+  `store.js` breaks them on a second key (the build avoids tied fixtures).
+  `app.js` trusts that `tally.queue` holds an array; a non-array there would
+  stop Save.
+
 
 Baseline: **208 passed, 1 failed, 1 skipped.** After: **212 passed, 1
 skipped** (213 collected), flake8 clean at `--max-complexity=10`, and

@@ -96,9 +96,8 @@ def _reading(app, ctx):
     @app.route("/api/entries")
     def listing():
         raw_limit = request.args.get("limit", 50)
-        try:
-            limit = int(raw_limit)
-        except (TypeError, ValueError):
+        limit = _limit(raw_limit)
+        if limit is None:
             return jsonify({"error": f"invalid limit: {raw_limit!r}"}), 400
         with ctx.connect() as conn:
             try:
@@ -107,6 +106,21 @@ def _reading(app, ctx):
             except entries.EntryError as bad:
                 return jsonify({"error": str(bad)}), 400
             return jsonify({"entries": rows})
+
+
+def _limit(raw):
+    """`?limit=` as `int()` reads it, or None where it cannot be one.
+
+    ASCII only. `int()` also reads every other script's digits -- "٧" is 7 --
+    and the browser build's port of it reads 0-9, so the same link was a list
+    here and a 400 there.
+    """
+    if not str(raw).isascii():
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        return None
 
 
 def _record(conn, sent):

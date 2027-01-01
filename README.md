@@ -128,7 +128,7 @@ are all gitignored. Point it elsewhere with `TALLY_DATA=/path/to/folder`.
 pytest -q
 ```
 
-311 tests, 100% of 774 statements — both figures checked against the repo, because
+321 tests, 100% of 788 statements — both figures checked against the repo, because
 a number typed into a file goes stale the moment a test is added.
 
 The suite isn't there for the number. Everything it asserts is something that

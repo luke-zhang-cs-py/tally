@@ -131,19 +131,21 @@ var TallyStore = (function () {
       '-' + String(now.getDate()).padStart(2, '0');
   };
 
-  /* entries.as_date. Narrowed on purpose: date.fromisoformat also reads week
-     dates and the basic YYYYMMDD form, and nothing in this app produces
-     either — the only sender is a native <input type="date">. Both forms the
-     app can actually emit are accepted, and anything else is refused with the
-     message entries.py uses rather than silently becoming today. */
+  /* entries.as_date, and entries._CALENDAR_DATE's pattern: YYYY-MM-DD, which
+     is what a native <input type="date"> sends, and the basic YYYYMMDD, with
+     the same separator both times. Narrowed on purpose: date.fromisoformat
+     on 3.11+ also reads week dates, which nothing in this app produces.
+     Anything else is refused with the message entries.py uses rather than
+     silently becoming today. It read "2026-0908" as well until entries.py
+     stopped leaving the question to the Python version. */
   function asDate(value) {
     if (value === null || value === undefined || value === '') return api.today();
     var text = String(value).trim();
-    var match = /^(\d{4})-?(\d{2})-?(\d{2})$/.exec(text);
+    var match = /^(\d{4})(-?)(\d{2})\2(\d{2})$/.exec(text);
     if (!match) throw EntryError('unreadable date: ' + M.repr(value));
-    var iso = match[1] + '-' + match[2] + '-' + match[3];
+    var iso = match[1] + '-' + match[3] + '-' + match[4];
     // Round-trip, so 2026-02-30 and 2026-13-01 are refused the way
-    // date.fromisoformat refuses them rather than rolling over into March.
+    // entries.as_date refuses them rather than rolling over into March.
     if (isoOf(millisOf(iso)) !== iso) {
       throw EntryError('unreadable date: ' + M.repr(value));
     }
@@ -195,7 +197,8 @@ var TallyStore = (function () {
   }
 
   /* SQLite's `LIMIT ?` treats a negative as unlimited. Mirrored rather than
-     clamped, because app.py passes the request's limit straight through. */
+     clamped, because entries.recent keeps that meaning: it only clamps a
+     limit into the 64 bits SQLite can hold, which a slice needs no help with. */
   function limited(rows, limit) {
     var n = Math.trunc(Number(limit));
     if (!isFinite(n)) n = 0;

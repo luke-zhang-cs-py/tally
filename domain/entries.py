@@ -21,6 +21,7 @@ spent in, and a total is reported per currency rather than summed across them
 and this app has no rate to make it with.
 """
 import datetime as dt
+import re
 import sqlite3
 import uuid
 
@@ -38,6 +39,16 @@ USUAL_LIMIT = 8
 # A repeat has to have happened at least this often to earn a button. Twice is
 # a coincidence.
 USUAL_MIN_COUNT = 3
+
+# The two spellings of a calendar date: YYYY-MM-DD, which is what a native
+# <input type="date"> sends, and the basic YYYYMMDD -- with the same separator
+# both times, so "2026-0908" is not one. [0-9] rather than \d, which in Python
+# matches every Unicode decimal. The year starts at 1000 because store.js's
+# Date arithmetic cannot round-trip an earlier one and refuses it; nobody
+# records an expense in 999. store.js's asDate reads the same set.
+_CALENDAR_DATE = re.compile(
+    r"(?P<year>[1-9][0-9]{3})(?P<dash>-?)(?P<month>[0-9]{2})(?P=dash)"
+    r"(?P<day>[0-9]{2})")
 
 
 class EntryError(ValueError):
@@ -65,6 +76,10 @@ def as_date(value):
     Only ISO, because the only producer is this app's own date input. The
     wallet app accepts eight formats because it reads other people's files;
     accepting formats nothing sends would be code with no caller.
+
+    Matched here rather than left to `date.fromisoformat`, whose answer
+    depends on the Python: 3.10 reads YYYY-MM-DD only, 3.11+ also reads
+    YYYYMMDD and ISO week dates, and the browser build reads a third set.
     """
     if value in (None, ""):
         return today()
@@ -72,10 +87,14 @@ def as_date(value):
         return value.date()
     if isinstance(value, dt.date):
         return value
-    try:
-        return dt.date.fromisoformat(str(value).strip())
-    except ValueError:
-        raise EntryError(f"unreadable date: {value!r}")
+    found = _CALENDAR_DATE.fullmatch(str(value).strip())
+    if found:
+        try:
+            return dt.date(int(found["year"]), int(found["month"]),
+                           int(found["day"]))
+        except ValueError:
+            pass            # the right shape and not a day: 2026-02-30
+    raise EntryError(f"unreadable date: {value!r}")
 
 
 def add(connection, amount, category, note="", currency=None, spent_on=None,
@@ -157,8 +176,11 @@ def remove(connection, entry_id):
     """Delete one. Returns whether there was anything to delete.
 
     Reported rather than silent, because the page shows an undo and needs to
-    know if it did anything.
+    know if it did anything. An id SQLite cannot hold is one no row has, and
+    handing it over anyway was an OverflowError.
     """
+    if abs(int(entry_id)) > db.MAX_INTEGER:
+        return False
     cursor = connection.execute("DELETE FROM entries WHERE id = ?", (entry_id,))
     connection.commit()
     return cursor.rowcount > 0
@@ -171,7 +193,10 @@ def recent(connection, limit=25, day=None):
         clauses.append("spent_on = ?")
         args.append(as_date(day).isoformat())
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-    args.append(int(limit))
+    # Clamped into what SQLite can hold. A limit past it means what any limit
+    # bigger than the table means -- all of it -- and every negative is
+    # SQLite's own "no limit"; passed as given, either was an OverflowError.
+    args.append(max(-1, min(int(limit), db.MAX_INTEGER)))
     return [_shown(row) for row in connection.execute(
         f"SELECT * FROM entries {where} "
         f"ORDER BY spent_on DESC, id DESC LIMIT ?", args)]

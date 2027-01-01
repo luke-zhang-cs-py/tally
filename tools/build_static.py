@@ -250,6 +250,18 @@ REQUESTS = [
     ("GET", "/api/entries?on=2026-03-18", None),
     ("GET", "/api/entries?on=2026-03-19&limit=5", None),
     ("GET", "/api/entries?on=rubbish", None),
+    # Past the 64 bits SQLite holds, and another script's digits: a 500 or a
+    # different answer in Flask until the two were made to agree.
+    ("GET", "/api/entries?limit=99999999999999999999", None),
+    ("GET", "/api/entries?limit=-99999999999999999999", None),
+    ("GET", "/api/entries?limit=%D9%A7", None),
+    # Dates that date.fromisoformat reads on some Pythons and not others, or
+    # that the shim read and Flask did not.
+    ("GET", "/api/overview?on=20260301", None),
+    ("GET", "/api/overview?on=2026-W10-3", None),
+    ("GET", "/api/overview?on=2026-0301", None),
+    ("GET", "/api/entries?on=202603-18", None),
+    ("GET", "/api/entries?on=0999-12-31", None),
     ("GET", "/api/reconciles", None),
 
     # Writing. Every one of these changes the state both sides carry into the
@@ -327,6 +339,7 @@ REQUESTS = [
     ("DELETE", "/api/entry/3", None),
     ("DELETE", "/api/entry/3", None),
     ("DELETE", "/api/entry/9999", None),
+    ("DELETE", "/api/entry/99999999999999999999", None),
 
     # And the whole picture again, after all of it.
     ("GET", "/api/overview", None),
