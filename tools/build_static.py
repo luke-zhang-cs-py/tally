@@ -255,6 +255,13 @@ REQUESTS = [
     ("GET", "/api/entries?limit=99999999999999999999", None),
     ("GET", "/api/entries?limit=-99999999999999999999", None),
     ("GET", "/api/entries?limit=%D9%A7", None),
+    # Dates that date.fromisoformat reads on some Pythons and not others, or
+    # that the shim read and Flask did not.
+    ("GET", "/api/overview?on=20260301", None),
+    ("GET", "/api/overview?on=2026-W10-3", None),
+    ("GET", "/api/overview?on=2026-0301", None),
+    ("GET", "/api/entries?on=202603-18", None),
+    ("GET", "/api/entries?on=0999-12-31", None),
     ("GET", "/api/reconciles", None),
 
     # Writing. Every one of these changes the state both sides carry into the

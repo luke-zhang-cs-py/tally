@@ -84,6 +84,26 @@ def test_an_unreadable_date_is_refused(conn):
         spend(conn, "3.50", "Coffee", day="not-a-date")
 
 
+@pytest.mark.parametrize("text", ["2026-W36-2", "2026W362", "2026-0908",
+                                  "202609-08", "0999-12-31"])
+def test_a_date_is_read_the_same_way_on_every_python(text):
+    """date.fromisoformat answered differently by version: 3.10 read only
+    YYYY-MM-DD, 3.11+ also reads YYYYMMDD and ISO week dates -- so CI's two
+    Pythons disagreed about `?on=20260908`, and on 3.12 `?on=2026-W36-2` was
+    1 September here and a 400 in the browser build, which reads neither week
+    dates nor (unlike this) a mixed `2026-0908`. A year before 1000 was read
+    here and refused there. One rule on every side now: the two spellings of
+    a calendar date, and nothing else."""
+    with pytest.raises(entries.EntryError):
+        entries.as_date(text)
+
+
+def test_both_spellings_of_a_calendar_date_are_read():
+    assert entries.as_date("2026-09-08") == dt.date(2026, 9, 8)
+    assert entries.as_date("20260908") == dt.date(2026, 9, 8)
+    assert entries.as_date(" 2026-09-08 ") == dt.date(2026, 9, 8)
+
+
 def test_an_unreadable_amount_is_refused(conn):
     with pytest.raises(money.MoneyError):
         spend(conn, "abc", "Coffee")
