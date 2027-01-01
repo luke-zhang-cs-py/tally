@@ -55,6 +55,11 @@ CREATE INDEX IF NOT EXISTS idx_entries_category ON entries(category);
 DEFAULT_CATEGORIES = ("Coffee", "Lunch", "Groceries", "Transport", "Drinks",
                       "Snacks", "Household", "Other")
 
+# The largest INTEGER SQLite holds: 64 bits, signed. Python's int has no such
+# limit, so a number past it reached a query as OverflowError -- a 500 --
+# where the browser build, whose numbers are doubles, simply answered.
+MAX_INTEGER = 2 ** 63 - 1
+
 _lock = threading.Lock()
 
 

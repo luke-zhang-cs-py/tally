@@ -195,7 +195,8 @@ var TallyStore = (function () {
   }
 
   /* SQLite's `LIMIT ?` treats a negative as unlimited. Mirrored rather than
-     clamped, because app.py passes the request's limit straight through. */
+     clamped, because entries.recent keeps that meaning: it only clamps a
+     limit into the 64 bits SQLite can hold, which a slice needs no help with. */
   function limited(rows, limit) {
     var n = Math.trunc(Number(limit));
     if (!isFinite(n)) n = 0;

@@ -206,6 +206,15 @@ def test_deleting_something_that_is_not_there_is_a_404(client):
     assert client.delete("/api/entry/999").status_code == 404
 
 
+def test_deleting_an_id_sqlite_cannot_hold_is_a_404_not_a_500(client):
+    """Flask's <int:> converter takes any number of digits and SQLite's
+    integers are 64 bits, so twenty nines reached the DELETE as an
+    OverflowError: a 500, where the browser build answers 404."""
+    reply = client.delete("/api/entry/" + "9" * 20)
+    assert reply.status_code == 404
+    assert reply.get_json() == {"error": "no such entry"}
+
+
 # --------------------------------------------------------------- listing
 
 def test_the_list_can_be_narrowed_to_a_day(client):
@@ -394,11 +403,28 @@ def test_json_sent_as_plain_text_records_nothing_either(client):
 @pytest.mark.parametrize("url", ["/api/overview?on=nonsense",
                                  "/api/entries?on=2026-02-30",
                                  "/api/entries?limit=1.0",
-                                 "/api/entries?limit=abc"])
+                                 "/api/entries?limit=abc",
+                                 # int() reads every Unicode decimal, so this
+                                 # was a limit of 7 here and a 400 in the
+                                 # browser build, whose int() reads 0-9.
+                                 "/api/entries?limit=%D9%A7"])
 def test_a_read_with_a_bad_query_is_a_400(client, url):
     reply = client.get(url)
     assert reply.status_code == 400
     assert reply.get_json()["error"]
+
+
+@pytest.mark.parametrize("limit", ["9" * 20, "-" + "9" * 20])
+def test_a_limit_past_sqlites_integers_is_the_whole_list_not_a_500(client,
+                                                                   limit):
+    """int() reads any number of digits and SQLite's LIMIT holds 64 bits, so
+    a twenty-digit limit was an OverflowError and a 500. The browser build
+    answers it with every entry, which is what a limit bigger than the table
+    means -- and a negative one is SQLite's own "no limit"."""
+    post(client, "/api/entry", amount="3.50", category="Coffee", clientId="a")
+    reply = client.get("/api/entries?limit=" + limit)
+    assert reply.status_code == 200
+    assert len(reply.get_json()["entries"]) == 1
 
 
 # ----------------------------------------------------- one number, three files

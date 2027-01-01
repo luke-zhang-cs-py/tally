@@ -157,8 +157,11 @@ def remove(connection, entry_id):
     """Delete one. Returns whether there was anything to delete.
 
     Reported rather than silent, because the page shows an undo and needs to
-    know if it did anything.
+    know if it did anything. An id SQLite cannot hold is one no row has, and
+    handing it over anyway was an OverflowError.
     """
+    if abs(int(entry_id)) > db.MAX_INTEGER:
+        return False
     cursor = connection.execute("DELETE FROM entries WHERE id = ?", (entry_id,))
     connection.commit()
     return cursor.rowcount > 0
@@ -171,7 +174,10 @@ def recent(connection, limit=25, day=None):
         clauses.append("spent_on = ?")
         args.append(as_date(day).isoformat())
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-    args.append(int(limit))
+    # Clamped into what SQLite can hold. A limit past it means what any limit
+    # bigger than the table means -- all of it -- and every negative is
+    # SQLite's own "no limit"; passed as given, either was an OverflowError.
+    args.append(max(-1, min(int(limit), db.MAX_INTEGER)))
     return [_shown(row) for row in connection.execute(
         f"SELECT * FROM entries {where} "
         f"ORDER BY spent_on DESC, id DESC LIMIT ?", args)]
