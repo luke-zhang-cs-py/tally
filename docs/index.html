@@ -439,22 +439,22 @@ footer a { color: inherit; }
  * and `python tools/refresh_figures.py` rewrites them. */
 
 var MODULES = [
-  { name: 'tools/build_static.py',    lines: 1040, stmts: 302, missed:  0, does: 'the browser build, and the check that refuses a wrong port' },
+  { name: 'tools/build_static.py',    lines: 1053, stmts: 302, missed:  0, does: 'the browser build, and the check that refuses a wrong port' },
   { name: 'tools/refresh_figures.py', lines: 233, stmts: 124, missed:  0, does: 'measures this page’s figures and rewrites them' },
-  { name: 'app.py',                   lines: 257, stmts: 113, missed:  0, does: 'the HTTP surface; eight routes, loopback by default' },
-  { name: 'domain/entries.py',        lines: 334, stmts: 113, missed:  0, does: 'recording, querying, the habits, and the date coercion' },
+  { name: 'domain/entries.py',        lines: 359, stmts: 120, missed:  0, does: 'recording, querying, the habits, and the date coercion' },
+  { name: 'app.py',                   lines: 271, stmts: 119, missed:  0, does: 'the HTTP surface; eight routes, loopback by default' },
   { name: 'domain/money.py',          lines: 153, stmts:  48, missed:  0, does: 'integer cents; one parser and one formatter' },
   { name: 'domain/export.py',         lines: 142, stmts:  40, missed:  0, does: 'the CSV, and whether it adds up to what is stored' },
-  { name: 'core/db.py',               lines:  96, stmts:  26, missed:  0, does: 'the one table, and a connection that really closes' },
+  { name: 'core/db.py',               lines: 101, stmts:  27, missed:  0, does: 'the one table, and a connection that really closes' },
   { name: 'core/paths.py',            lines:  32, stmts:   8, missed:  0, does: 'where the data lives — one decision, one place' },
   { name: 'core/__init__.py',         lines:   6, stmts:   0, missed:  0, does: 'the package: which directory, and which row' },
   { name: 'domain/__init__.py',       lines:   6, stmts:   0, missed:  0, does: 'the package: the rules, with no Flask in them' }
 ];
 
 var TESTS = [
+  { file: 'test_entries.py',           n: 63, of: 'the queries, the habits, and the month boundary' },
   { file: 'test_money.py',             n: 61, of: 'both decimal conventions, and never a silent zero' },
-  { file: 'test_entries.py',           n: 57, of: 'the queries, the habits, and the month boundary' },
-  { file: 'test_app.py',               n: 56, of: 'the routes, the queue, and the rejected-entry rule' },
+  { file: 'test_app.py',               n: 60, of: 'the routes, the queue, and the rejected-entry rule' },
   { file: 'test_build_static.py',      n: 38, of: 'that the build refuses every kind of disagreement' },
   { file: 'test_theme.py',             n: 31, of: 'both themes at WCAG AA, and a toggle that remembers' },
   { file: 'test_export.py',            n: 30, of: 'the file, the reconcile, and the wallet’s column names' },
@@ -463,7 +463,7 @@ var TESTS = [
   { file: 'test_paths.py',             n:  5, of: 'that the data directory is one decision' }
 ];
 
-var TEST_LINES = 3549;
+var TEST_LINES = 3595;
 
 /* Which interpreter produced the statement counts above. It matters: coverage
  * counts a `with` block or a multi-line call differently between versions, so
